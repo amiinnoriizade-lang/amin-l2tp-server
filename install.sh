@@ -32,12 +32,12 @@ VPN_USER="${VPN_USER:-vpnuser}"
 if [[ ! "$VPN_USER" =~ ^[a-zA-Z0-9_.-]{2,32}$ ]]; then echo "Invalid username." >&2; exit 1; fi
 read -r -s -p "Password for $VPN_USER (leave empty to generate): " VPN_PASS
 echo
-if [[ -z "$VPN_PASS" ]]; then VPN_PASS="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-24)"; fi
+if [[ -z "$VPN_PASS" ]]; then VPN_PASS="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \\n')"; fi
 if [[ "$VPN_PASS" =~ [[:space:]] ]]; then echo "Password cannot contain whitespace." >&2; exit 1; fi
 read -r -s -p "IPsec PSK (leave empty to generate a strong random key): " VPN_PSK
 echo
-if [[ -z "$VPN_PSK" ]]; then VPN_PSK="$(openssl rand -hex 32)"; fi
-if [[ "$VPN_PSK" =~ [[:space:]] ]]; then echo "PSK cannot contain whitespace." >&2; exit 1; fi
+if [[ -z "$VPN_PSK" ]]; then VPN_PSK="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \\n')"; fi
+if [[ ! "$VPN_PSK" =~ ^[A-Za-z0-9._!@#%+=:-]{16,128}$ ]]; then echo "PSK must be 16-128 characters using letters, numbers, or . _ ! @ # % + = : -" >&2; exit 1; fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
