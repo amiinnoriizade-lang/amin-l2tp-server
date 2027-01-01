@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-REPO_VERSION="1.0.0"
+REPO_VERSION="1.0.1"
 REPO_RAW="https://raw.githubusercontent.com/amiinnoriizade-lang/amin-l2tp-server/main"
 WAN_IFACE=""
 VPN_NETWORK="192.168.42.0/24"
@@ -37,7 +37,7 @@ if [[ "$VPN_PASS" =~ [[:space:]] ]]; then echo "Password cannot contain whitespa
 read -r -s -p "IPsec PSK (leave empty to generate a strong random key): " VPN_PSK
 echo
 if [[ -z "$VPN_PSK" ]]; then VPN_PSK="$(od -An -N32 -tx1 /dev/urandom | tr -d '[:space:]')"; fi
-if [[ ! "$VPN_PSK" =~ ^[A-Za-z0-9._!@#%+=:-]{16,128}$ ]]; then echo "PSK must be 16-128 characters using letters, numbers, or . _ ! @ # % + = : -" >&2; exit 1; fi
+if [[ ! "$VPN_PSK" =~ ^[A-Za-z0-9._!@#%+=:-]{1,128}$ ]]; then echo "PSK must be 1-128 characters using letters, numbers, or . _ ! @ # % + = : -" >&2; exit 1; fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
