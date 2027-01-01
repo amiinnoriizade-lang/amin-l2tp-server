@@ -126,6 +126,8 @@ iptables -C INPUT -p esp -j ACCEPT 2>/dev/null || iptables -A INPUT -p esp -j AC
 iptables -C FORWARD -s "$VPN_NETWORK" -o "$WAN_IFACE" -j ACCEPT 2>/dev/null || iptables -I FORWARD 1 -s "$VPN_NETWORK" -o "$WAN_IFACE" -j ACCEPT
 iptables -C FORWARD -d "$VPN_NETWORK" -i "$WAN_IFACE" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || iptables -I FORWARD 1 -d "$VPN_NETWORK" -i "$WAN_IFACE" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 iptables -t nat -C POSTROUTING -s "$VPN_NETWORK" -o "$WAN_IFACE" -j MASQUERADE 2>/dev/null || iptables -t nat -A POSTROUTING -s "$VPN_NETWORK" -o "$WAN_IFACE" -j MASQUERADE
+ip6tables-save > /etc/iptables/rules.v6
+chmod 600 /etc/iptables/rules.v6
 netfilter-persistent save
 
 cat > /etc/ppp/ip-up.d/99-amin-l2tp-online <<'IPUP'
