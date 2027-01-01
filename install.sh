@@ -2,9 +2,9 @@
 set -Eeuo pipefail
 
 REPO_VERSION="1.0.0"
+REPO_RAW="https://raw.githubusercontent.com/amiinnoriizade-lang/amin-l2tp-server/main"
 WAN_IFACE=""
 VPN_NETWORK="192.168.42.0/24"
-VPN_LOCAL="192.168.42.1"
 VPN_POOL_START="192.168.42.10"
 VPN_POOL_END="192.168.42.250"
 PPP_DNS1="1.1.1.1"
@@ -14,7 +14,7 @@ if [[ $EUID -ne 0 ]]; then
   echo "Run as root: sudo bash install.sh" >&2
   exit 1
 fi
-if [[ ! -r /etc/os-release ]]; then echo "Cannot identify operating system."; exit 1; fi
+if [[ ! -r /etc/os-release ]]; then echo "Cannot identify operating system." >&2; exit 1; fi
 . /etc/os-release
 if [[ "${ID:-}" != ubuntu || "${VERSION_ID:-}" != "24.04" ]]; then
   echo "This release currently supports Ubuntu 24.04 only (detected: ${PRETTY_NAME:-unknown})." >&2
@@ -22,34 +22,26 @@ if [[ "${ID:-}" != ubuntu || "${VERSION_ID:-}" != "24.04" ]]; then
 fi
 
 WAN_IFACE="$(ip -4 route show default | awk 'NR==1 {print $5}')"
-if [[ -z "$WAN_IFACE" ]]; then
-  read -r -p "Internet interface (e.g. ens18): " WAN_IFACE
-fi
-if ! ip link show "$WAN_IFACE" >/dev/null 2>&1; then
-  echo "Interface not found: $WAN_IFACE" >&2
-  exit 1
-fi
+if [[ -z "$WAN_IFACE" ]]; then read -r -p "Internet interface (e.g. ens18): " WAN_IFACE; fi
+if ! ip link show "$WAN_IFACE" >/dev/null 2>&1; then echo "Interface not found: $WAN_IFACE" >&2; exit 1; fi
 
 echo "=== AMIN L2TP Server installer $REPO_VERSION ==="
 echo "WAN interface: $WAN_IFACE"
 read -r -p "First VPN username [vpnuser]: " VPN_USER
 VPN_USER="${VPN_USER:-vpnuser}"
-if [[ ! "$VPN_USER" =~ ^[a-zA-Z0-9_.-]{2,32}$ ]]; then
-  echo "Username must be 2-32 characters: letters, numbers, dot, underscore or dash." >&2
-  exit 1
-fi
+if [[ ! "$VPN_USER" =~ ^[a-zA-Z0-9_.-]{2,32}$ ]]; then echo "Invalid username." >&2; exit 1; fi
 read -r -s -p "Password for $VPN_USER (leave empty to generate): " VPN_PASS
 echo
-if [[ -z "$VPN_PASS" ]]; then VPN_PASS="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"; fi
+if [[ -z "$VPN_PASS" ]]; then VPN_PASS="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-24)"; fi
 if [[ "$VPN_PASS" =~ [[:space:]] ]]; then echo "Password cannot contain whitespace." >&2; exit 1; fi
 read -r -s -p "IPsec PSK (leave empty to generate a strong random key): " VPN_PSK
 echo
-if [[ -z "$VPN_PSK" ]]; then VPN_PSK="$(openssl rand -hex 24)"; fi
+if [[ -z "$VPN_PSK" ]]; then VPN_PSK="$(openssl rand -hex 32)"; fi
 if [[ "$VPN_PSK" =~ [[:space:]] ]]; then echo "PSK cannot contain whitespace." >&2; exit 1; fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y strongswan strongswan-starter xl2tpd ppp iptables iptables-persistent openssl
+apt-get install -y strongswan strongswan-starter xl2tpd ppp iptables iptables-persistent openssl curl
 
 install -d -m 700 /etc/ppp /etc/xl2tpd /run/l2tp-online
 install -d -m 755 /etc/ppp/ip-up.d /etc/ppp/ip-down.d
@@ -113,10 +105,7 @@ chmod 600 /etc/ppp/options.xl2tpd
 
 touch /etc/ppp/chap-secrets
 chmod 600 /etc/ppp/chap-secrets
-if grep -qE "^$VPN_USER[[:space:]]" /etc/ppp/chap-secrets; then
-  echo "User already exists in chap-secrets; refusing to overwrite." >&2
-  exit 1
-fi
+if grep -qE "^$VPN_USER[[:space:]]" /etc/ppp/chap-secrets; then echo "User already exists; refusing to overwrite." >&2; exit 1; fi
 printf '%s\t%s\t%s\t*\n' "$VPN_USER" "l2tp-server" "$VPN_PASS" >> /etc/ppp/chap-secrets
 
 cat > /etc/sysctl.d/99-amin-l2tp.conf <<'SYSCTL'
@@ -124,7 +113,7 @@ net.ipv4.ip_forward=1
 SYSCTL
 sysctl --system >/dev/null
 
-# Permit the SSH port currently used by sshd, plus L2TP/IPsec traffic.
+# Add only the required ACCEPT rules; do not change the server's default firewall policies.
 SSH_PORT="$(sshd -T 2>/dev/null | awk '$1=="port" {print $2; exit}')"
 SSH_PORT="${SSH_PORT:-22}"
 iptables -C INPUT -i lo -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -i lo -j ACCEPT
@@ -157,7 +146,8 @@ rm -f "/run/l2tp-online/$PPP_IFACE" "/run/l2tp-online/$PPP_IFACE.tmp"
 IPDOWN
 chmod 755 /etc/ppp/ip-up.d/99-amin-l2tp-online /etc/ppp/ip-down.d/99-amin-l2tp-online
 
-install -m 755 "$(dirname "$0")/l2tp-manager.sh" /usr/local/sbin/l2tp
+curl -fsSL "$REPO_RAW/l2tp-manager.sh" -o /usr/local/sbin/l2tp
+chmod 755 /usr/local/sbin/l2tp
 cat > /etc/amin-l2tp.conf <<CONF
 WAN_IFACE="$WAN_IFACE"
 VPN_NETWORK="$VPN_NETWORK"
