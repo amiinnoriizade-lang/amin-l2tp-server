@@ -16,7 +16,7 @@ The installer:
 - Detects the default outbound network interface.
 - Installs StrongSwan, xl2tpd and PPP.
 - Prompts for the first VPN username and password.
-- Prompts for an IPsec PSK; empty answers generate random credentials.
+- Prompts for an IPsec PSK; empty answers generate a strong random key. Custom PSKs may be 1–128 characters (letters, numbers, and the documented punctuation set).
 - Configures L2TP/IPsec, PPP, IPv4 forwarding, NAT and persistent iptables rules.
 - Adds allow rules for the current SSH port and L2TP/IPsec traffic without changing the existing default firewall policy.
 - Installs the `l2tp` user-management command.
@@ -54,6 +54,7 @@ Online username reporting is written by PPP ip-up/ip-down hooks. Sessions that e
 ## Important security notes
 
 - Treat the installation output as secret. It contains the IPsec PSK and VPN password.
+- Short or numeric-only PSKs are accepted for convenience but are substantially weaker and easier to guess. Prefer pressing Enter to generate a strong random PSK, or use a long, unique PSK.
 - Credentials are stored locally in `/etc/ipsec.secrets` and `/etc/ppp/chap-secrets`; they are not committed to this repository.
 - The installer does not set INPUT/FORWARD default policies to DROP, so it does not unexpectedly lock out remote access. Review and harden your host firewall and provider firewall separately.
 - This project currently targets Ubuntu 24.04 only. Test on a new VPS before production use.
