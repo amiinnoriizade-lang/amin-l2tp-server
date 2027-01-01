@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-REPO_VERSION="1.1.0"
+REPO_VERSION="1.1.1"
 REPO_RAW="https://raw.githubusercontent.com/amiinnoriizade-lang/amin-l2tp-server/main"
 WAN_IFACE=""
 VPN_NETWORK="192.168.42.0/24"
@@ -78,6 +78,8 @@ chmod 600 /etc/ipsec.secrets
 cat > /etc/xl2tpd/xl2tpd.conf <<'XL2TP'
 [global]
 port = 1701
+# Permit remote L2TP peers; PPP/MS-CHAPv2 authentication remains required.
+access control = no
 
 [lns default]
 ip range = 192.168.42.10-192.168.42.250
