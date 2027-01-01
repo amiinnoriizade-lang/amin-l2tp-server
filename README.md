@@ -7,7 +7,7 @@ Standalone one-command L2TP/IPsec installer for **Ubuntu 24.04 LTS**.
 The installer profile is reconstructed from the configuration files and live service state of the user's working AMIN L2TP server. It preserves the observed:
 - strongSwan IKEv1 transport-mode connection named `L2TP-PSK`;
 - IKE and ESP proposal lists;
-- xl2tpd pool `192.168.42.10-192.168.42.250`, local address `192.168.42.1`, and service name `l2tp-server`;
+- xl2tpd pool `192.168.42.10-192.168.42.250`, local address `192.168.42.1`, service name `l2tp-server`, and `access control = no` for remote L2TP peers;
 - PPP MSCHAPv2, MTU/MRU 1400, LCP echo settings, proxy ARP, and DNS servers;
 - IPv4 forwarding, VPN forwarding/NAT rules, and PPP online/offline hooks.
 
@@ -28,6 +28,7 @@ The installer:
 - installs StrongSwan, xl2tpd, PPP and persistent iptables support;
 - prompts for a new VPN username, password and IPsec PSK (blank password/PSK prompts generate random values);
 - writes the L2TP/IPsec, PPP, forwarding, NAT and online-account hook configuration;
+- configures xl2tpd with `access control = no`, preventing the `Denied connection to unauthorized peer` rejection seen with remote/NATed clients. This does **not** disable PPP username/password authentication: `require authentication = yes` and `require-mschap-v2` remain enabled;
 - installs the `l2tp` user-management command;
 - persists the IPv4 firewall/NAT rules without changing default INPUT/FORWARD policies.
 
@@ -66,7 +67,7 @@ Online username reporting is written by PPP ip-up/ip-down hooks. Sessions that e
 - Treat the installation output as secret. It contains the IPsec PSK and VPN password.
 - Short or numeric-only PSKs are accepted for convenience but are substantially weaker and easier to guess. Prefer pressing Enter to generate a strong random PSK, or use a long, unique PSK.
 - Credentials are stored locally in `/etc/ipsec.secrets` and `/etc/ppp/chap-secrets`; they are not committed to this repository.
-- This project currently targets Ubuntu 24.04 only. It has not yet been validated by a fresh-VPS installation test; test on a disposable VPS before production use.
+- This project currently targets Ubuntu 24.04 only. The peer-access-control setting was verified against a live MikroTik-to-VPS connection, but a complete fresh-VPS installation test is still required before production use.
 
 ## Uninstall
 
